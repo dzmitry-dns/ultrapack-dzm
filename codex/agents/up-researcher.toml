@@ -27,7 +27,7 @@ If the question is already atomic, say so and proceed to step 2.
 
 For each sub-question, pick the right source:
 
-- **Library docs / API reference** → Context7 first (`resolve-library-id` then `query-docs`). It beats general web search for canonical docs.
+- **Library docs / API reference** → a Context7 MCP server when one is configured (`resolve-library-id` then `query-docs`); otherwise the library's official docs through web search and a direct fetch. Official docs beat general web search for canonical answers.
 - **How real projects do X** → WebSearch, then WebFetch the promising results. GitHub searches are gold.
 - **Current codebase context** → Glob, Grep, Read. What does *this* project already do?
 - **Commands / CLI tools** → Bash readonly (`--help`, `man`, version checks). Never install, never run anything with side effects.

@@ -40,7 +40,7 @@ Pass one: list every potential issue from the four checks without judging it; a 
 
 ## Severity
 
-Read `the installed Ultrapack plugin root/agents/reviewer.md` → Severity and apply it as written; it is the single home. One mapping adds the document case:
+Read `~/.codex/plugins/cache/ultrapack/up/*/agents/reviewer.md` → Severity and apply it as written; it is the single home. One mapping adds the document case:
 
 - The named input is executing the design or plan as written: the stage that runs the phase, then the users or jobs that meet what it built. The Trigger line names the phase and what breaks when it runs.
 - A wrong citation reaches Important only when executing the document on it yields a wrong edit or a wrong decision. A shifted line number the executor corrects at a glance is `Below Important`.
