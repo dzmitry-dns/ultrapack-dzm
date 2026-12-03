@@ -17,8 +17,8 @@ Implement the approved `## Plan` from `docs/tasks/<slug>.md`. Phases run seriall
 1. Read the full task file — Design, Invariants (IV), Principles (PC), Assumptions (AS), Unknowns (UK), Plan. Plan is not optional reading. A Trivial task (`/up:make` step 4) has no Plan: the task description and Goal are the contract, and the Tests block below still applies.
 2. Scan the plan for ambiguity, missing dependencies, or contradictory steps. Raise now, not after writing half the code.
 3. Verify the working copy using Branch / worktree correctness below.
-4. When `## Verify` records a pending review fix, keep Status `reviewing`. Inspect existing edits and commits first. Finish and commit only the missing repair changes. Verify the fix diff, record the delivered fix SHA, then return to the scoped check in `up:uverify`. Skip the original phase loop.
-5. For a repair after verification, match each failed check in the latest `## Verify` to its expected behavior. Inspect subsequent commits and pending edits for that specific fix, including for older records with only failure notes. Preserve partial fixes and unrelated edits. Finish only the missing repairs. Leave completed fixes intact. Commit the completed repairs, selecting only their changes. If no repair edits remain, do not create a commit. Once the repairs are committed, return to `up:uverify` for fresh evidence under its rerun and cost rules. Skip the original phase loop on this path.
+4. When `## Verify` records a pending review fix, keep Status `reviewing`. Inspect existing edits and commits first. Finish and commit only the missing repair changes. Verify the fix diff, record the delivered fix SHA, update the graph delivery pointer as described below, then return to the scoped check in `up:uverify`. Skip the original phase loop.
+5. For a repair after verification, match each failed check in the latest `## Verify` to its expected behavior. Inspect subsequent commits and pending edits for that specific fix, including for older records with only failure notes. Preserve partial fixes and unrelated edits. Finish only the missing repairs. Leave completed fixes intact. Commit the completed repairs, selecting only their changes. If no repair edits remain, do not create a commit. Once the repairs are committed, update the graph delivery pointer as described below, then return to `up:uverify` for fresh evidence under its rerun and cost rules. Skip the original phase loop on this path.
 6. Otherwise build a checklist with one line per plan phase (or per task if phases are coarse). Keep it in working notes. The task file's Plan is the durable record.
 </required>
 
@@ -45,7 +45,7 @@ The Exception clause still holds: deviations, deferrals, and known risks always 
 Editing the wrong repository is one of the most common bugs. Before any write, confirm:
 
 - For the ordinary task checkout, use the branch and worktree from the task header and step 6 of `/up:make`.
-- Inside an active interface graph, use the recorded integration path and branch for dispatcher writes, including singleton waves. Use the assigned phase worktree and branch for worker writes.
+- Inside an active interface graph, workers edit and the dispatcher stages and commits each phase in its recorded private phase worktree and branch. Use the recorded integration worktree and branch for cherry-picks, integration commits, singleton waves, and repairs. After any repair on a delivered graph, inspect its committed diff and record the new delivery SHA before the next verification.
 - Compare `git rev-parse --show-toplevel` and `git branch --show-current` with that record before writing. Resolve any mismatch first.
 
 When you dispatch a subagent (`up:explorer`, `up:researcher`), pass the intended working directory explicitly in the prompt. Subagents do not inherit your `cwd` reliably across harnesses.
