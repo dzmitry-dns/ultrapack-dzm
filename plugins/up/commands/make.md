@@ -29,7 +29,7 @@ Branch guard, for a resumed task and before step 3's first commit alike: when `g
   - `planning` → if the current plan records approval or the Small exception from step 7, continue at step 6. Otherwise run `up:uplan`.
   - `executing` → run `up:uexecute`
   - `verifying` → follow step 9, including recovery from a recorded failure.
-  - `reviewing` → run `up:ureview` and tell it `/up:make` invoked it (step 10)
+  - `reviewing` → continue from the first unfinished review step recorded in `## Verify` for the delivered revision (see `up:ureview` entry), otherwise run `up:ureview` and tell it `/up:make` invoked it (step 10)
   - `validating` → re-check the Goal with the user (step 11); on confirmation, step 11's `done` path (docs refresh included), then step 12, so step 12 reports the confirmed task outcome. `Reminders:` lines already in `## Conclusion` (events or `declined`) mean step 11's reminder question was answered: do not ask it again
   - `done` / `shipped` → ask the user what they want to do (start a follow-up, re-open, view conclusion)
   - `reference` → not a task — an epic overview; ask which child task the user means
@@ -41,6 +41,8 @@ Branch guard, for a resumed task and before step 3's first commit alike: when `g
 
 Create `docs/tasks/<slug>.md` from the template. Status = `design`. Branch = `main` (placeholder until step 6). Session = this session's own name (`${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Notify a running session); the line is left out when there is none. Goal = a first draft of the observable success condition from the description; `up:udesign` finalizes it, or `up:make` sets it directly when Design is skipped (trivial/small). If the project's `CLAUDE.md` has a `## Jira adapter` section and the task has no `**Jira:**` header, prompt once for a ticket id or skip (`up:ujira`).
 
+Before creating the task file or changing an existing deliverable, record the current commit with `git rev-parse HEAD`. Put that SHA in the task header. Record any pre-existing staged or unstaged changes that overlap the planned work so their hunks can be excluded. If step 6 changes checkout, establish how the original work maps to that checkout. Preserve the original base. At the next task-file update, record each delivery commit and its phase, including deliverables created during Design and Plan. For a resumed task without a base, use the reconstruction procedure in `up:ureview` before reviewing.
+
 Template:
 
 ```markdown
@@ -48,6 +50,7 @@ Template:
 
 **Status:** design
 **Branch:** main
+**Review base:** <full SHA before the first task edit>
 **Session:** <this session's name from ListAgents; rewritten on each resume>
 **Worktree:** <absolute path of the worktree folder, omit the line if none>
 **Jira:** <ticket id/link (omit the line if none)>
@@ -154,11 +157,11 @@ Verify the checkout and branch chosen in step 6, then set Status to `executing`.
 
 ### 9. Verify loop
 
-Set Status to `verifying` once every plan phase is committed. Run the context checkpoint (see below). On resume with a failed result in the latest `## Verify`, enter the repair instructions in `up:uexecute`. Otherwise run `up:uverify`. Each failure returns to those repair instructions. Keep Status `verifying` through repairs and fresh verification.
+For a graph plan, first select and verify the recorded delivery checkout and integrated revision per `uexecute/waves.md`. A stale checkout cannot enter Verify. Set Status to `verifying` once every plan phase is committed. Run the context checkpoint (see below). On resume with a failed result in the latest `## Verify`, enter the repair instructions in `up:uexecute`. Otherwise run `up:uverify`. Each failure returns to those repair instructions. Keep Status `verifying` through repairs and fresh verification.
 
 ### 10. Review stage
 
-Status → `reviewing`. Run the context checkpoint (see below). Invoke `up:ureview` and tell it `/up:make` invoked it. It dispatches `up:reviewer` (unless Design was skipped, step 1), processes findings, fills `## Conclusion`. Status → `validating` — code is verified and reviewed, but the task is not `done` until its Goal is confirmed achieved (step 11).
+Status → `reviewing`. Run the context checkpoint (see below). Invoke `up:ureview` and tell it `/up:make` invoked it. It dispatches `up:reviewer` (unless Design was skipped, step 1), processes findings, fills `## Conclusion`. Advance to `validating` only after review has completed and any required fix checks passed on the delivered revision. Otherwise keep `reviewing`. At `validating`, code is verified and reviewed, but the task is not `done` until its Goal is confirmed achieved (step 11).
 
 ### 11. Validate the goal
 
@@ -251,7 +254,7 @@ Stop and ask the user when:
 - Never skip Review (the final `up:ureview`; the pre-code skip phrase covers only the review before code)
 - Never merge on your own initiative. Under a project auto-merge policy, a PR opens with auto-merge only at Status `done`; any other merge into `main` needs a merge yes as step 12 defines it, never a plan approval. With no such policy, the user chooses at step 12. Fixes to a merged change whose task is still `validating` go to a new branch and PR, never straight to `main`, even where the policy allows pushing to `main`. Push follows the project's policy file when it allows pushing (for example a `workflow.md` that says push without asking). With no such policy, the user chooses at step 12
 - Never mark `done` until the Goal is confirmed achieved (step 11) — verified + reviewed is not done
-- Never create a branch or a worktree without a reason step 6 accepts: a project rule that applies, the user's request, or the `validating` rule above
+- Never create a branch or a worktree without a reason step 6 accepts (temporary worktrees required by a Plan's interface graph are covered by `uexecute/waves.md`): a project rule that applies, the user's request, or the `validating` rule above
 - Keep the task file as the single source of truth — each stage reads it, each stage writes to it
 - External spec / design docs (e.g. anything under `docs/specs/`) are read-only during execute. If a stage finds the spec is wrong, surface it to the user — don't mutate it silently
 - Don't assume prior session memory — the next agent may be a fresh context reading only the task file

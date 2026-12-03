@@ -52,20 +52,18 @@ The asymmetry is deliberate. A tough reviewer catches more real issues; a fair d
 
 See `${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Dispatch narration.
 
+On manual entry and on resume, read the review-fix record in `## Verify` before dispatch. Compare its revision with the delivered code, allowing bookkeeping-only commits with an unchanged delivery diff. Resume a pending repair or check at step 5. If checks passed and the follow-up verdict is missing, dispatch the single follow-up. If that verdict is recorded, process its remaining findings and continue to the Conclusion. A changed delivery invalidates evidence for the affected behavior.
+
 ### 1. Dispatch `up:reviewer`
 
-Size gate first, decided from the task file alone, never from a size held in session memory. Design was skipped (the skipped-Design test in `${CLAUDE_PLUGIN_ROOT}/skills/uplan/review-before-code.md` → When it runs, Plan point) → no dispatch. Print one line offering it ("final code review not run: Design was skipped; say so to run it"), do not pause, skip steps 1b-5 and go to step 6. If the owner takes the offer after the Conclusion is written, run steps 1-5 then, from `Get git SHAs` on (past this gate), and rewrite `Verified by:` and `Review findings`. Any other `## Design` → dispatch as below.
+Size gate first, decided from the task file alone, never from a size held in session memory. Design was skipped (the skipped-Design test in `${CLAUDE_PLUGIN_ROOT}/skills/uplan/review-before-code.md` → When it runs, Plan point) → no dispatch. Print one line offering it ("final code review not run: Design was skipped; say so to run it"), do not pause, skip steps 1b-5 and go to step 6. If the owner takes the offer after the Conclusion is written, run steps 1-5 then, from the review-input check on (past this gate), and rewrite `Verified by:` and `Review findings`. Any other `## Design` → dispatch as below.
 
-Get git SHAs:
-```bash
-BASE_SHA=$(git merge-base HEAD main)   # or the branch point for this task
-HEAD_SHA=$(git rev-parse HEAD)
-```
+Establish the review input before dispatch:
 
-Dispatch the `up:reviewer` agent with:
-- Task file path (`docs/tasks/<slug>.md`)
-- `BASE_SHA` and `HEAD_SHA`
-- Working directory (explicitly — the agent does not inherit `cwd` reliably)
+1. Pin `HEAD_SHA` to the delivered commit. When resuming at a later tip, compare affected files through that tip before accepting a historical SHA. Reconstruct the current delivery if intervening changes altered its contents. Compare the task's recorded base and delivery commits with their actual parents, the final tree and the Plan. Include earlier deliverables, verification repairs and review fixes. Keep unfinished working-tree edits out of the verdict.
+2. Use a range only if the base is an ancestor and every change in the range belongs to the task. Inspect the commit list, diff and changed paths. On direct main use the recorded pre-task base. For older tasks, recover the actual commits and parents from the task record, PR or history and verify them against the deliverables.
+3. For interleaved commits or a rebase, match the task commits on the delivered history by patch content. Supply a readable ordered patch series from the matched parent/commit pairs (`git diff --binary --full-index <parent> <commit>`). For mixed commits retain only evidenced task hunks, including renames, deletions and binary changes. Record the ordered SHAs, selected hunks when needed, and patch digest in the task file. Verify their cumulative effect against the delivered tree, including later edits to the same lines. If attribution is ambiguous, keep Status `reviewing` and identify the missing evidence.
+4. For an empty net change, require evidence of the intended no-op or reversal and verify the outcome against the Goal. An empty input for expected edits blocks dispatch. For either mode pass the explicit working directory, pinned HEAD and the verified range or patch files to the reviewer, with the task file for the maintainer reviewer only.
 
 <red-flags>
 Do **not** pass session history to the reviewer. The reviewer must not see the rationale behind changes — only the Plan, Invariants, and diff. Independence is the point. The one exception is a re-dispatch after fixes (step 5): its prompt may carry the fix SHAs and the text of rejected findings, without reasons. Neither is session history or rationale.
@@ -75,8 +73,8 @@ Do **not** pass session history to the reviewer. The reviewer must not see the r
 
 ```
 Task file: <docs/tasks/<slug>.md>
-BASE_SHA: <merge-base with main, or branch point>
-HEAD_SHA: <current HEAD>
+Review input: <verified BASE_SHA..HEAD_SHA, or ordered paths to verified task patches>
+HEAD_SHA: <delivered revision>
 Working directory: <absolute path>
 Review fixes (re-dispatch only; not plan deviations): <fix commit SHAs>
 Rejected earlier (re-dispatch only; text only, re-raise only on new evidence): <one line per finding>
@@ -90,7 +88,7 @@ A requirements-level audit that catches "built cleanly, but not the right thing"
 
 Dispatch with ONLY:
 - The verbatim original requirement — the user's own words that started the task, unparaphrased. Source it from the session's original ask; in a fresh session, ask the user to paste it. Never reconstruct it from the task file.
-- `BASE_SHA` and `HEAD_SHA`
+- The verified range or task patches and delivered `HEAD_SHA` from step 1. Inspect both ranges and patch series for planning or handoff material. When either contains such material, pass only filtered delivery patches. Keep requested documentation in scope.
 - Working directory
 
 Never pass the task file, plan, design, or rationale — the agent's blindness to the implementer's worldview is the point. Its findings join the same loop below; keep only requirement-vs-delivery deltas (code-quality overlap belongs to `up:reviewer`).
@@ -148,13 +146,17 @@ Applying now."
 
 ### 5. Apply fixes
 
+On entry or resume, first read any review-fix record in `## Verify`. Before editing behavior, configuration, fixtures or executable workflow instructions, record the finding, intended result, affected checks and smoke, pre-fix SHA, and `pending`. Keep Status `reviewing`. Inspect any existing repair commits or partial edits before finishing the fix. Pure spelling and formatting fixes need only their relevant text checks.
+
 Fix Critical and Important issues. Commit each as its own logical unit; message rules in `${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Commits.
 
 <required>
 For every fix, run the consistency pass (same rule as `up:uexecute`): if you're tightening a rule or changing a pattern, grep the diff and the wider repo for the same pattern and apply the change everywhere in the same commit. Do not leave siblings in a mixed state — that's how the reviewer's next round finds the same class of issue four more times.
 </required>
 
-A fix that changes behavior (not only wording) gets one re-dispatch of `up:reviewer` per review, whatever the re-dispatch finds; a further round runs only on the owner's request. It covers the full task range, `BASE_SHA` to the new `HEAD`; a fix-only range would make every planned phase look missing. The prompt names the fix SHAs as review fixes, not plan deviations, and carries the text of the findings you rejected, without reasons, to be re-raised only on new evidence.
+After committing the fixes, invoke the scoped review-fix check in `up:uverify`. A failed, unavailable or interrupted required check keeps the record open. Rebuild the step 1 review input at the verified revision. Persist the re-dispatch result at that revision so a resume can finish without repeating a completed round.
+
+A fix that changes behavior (not only wording) gets one re-dispatch of `up:reviewer` per review, whatever the re-dispatch finds; a further round runs only on the owner's request. It covers the full verified task input at the new `HEAD`; a fix-only range would make every planned phase look missing. The prompt names the fix SHAs as review fixes, not plan deviations, and carries the text of the findings you rejected, without reasons, to be re-raised only on new evidence.
 
 ### 5b. Below Important
 
@@ -239,4 +241,4 @@ Pushback is legitimate when:
 
 ## Terminal state
 
-Conclusion written, all Critical/Important resolved or explicitly deferred with justification → Status → `validating`. Review does not mark `done`: control returns to `/up:make` to validate the Goal (step 11) before any finish action. The user chooses the finish action; you never merge on your own initiative. Auto-merge on a PR follows the project's policy file (`/up:make` → Rules). When invoked manually, open the final reply with the Task outcome (`${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Task outcome). When `/up:make` invoked review, return control to its validation step and let step 12 report the outcome.
+Required fix checks passed at the delivered revision, Conclusion written, all Critical/Important resolved or explicitly deferred with justification → Status → `validating`. Review does not mark `done`: control returns to `/up:make` to validate the Goal (step 11) before any finish action. The user chooses the finish action; you never merge on your own initiative. Auto-merge on a PR follows the project's policy file (`/up:make` → Rules). When invoked manually, open the final reply with the Task outcome (`${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Task outcome). When `/up:make` invoked review, return control to its validation step and let step 12 report the outcome.

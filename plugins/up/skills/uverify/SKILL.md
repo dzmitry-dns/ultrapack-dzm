@@ -9,11 +9,19 @@ description: Use after execute to attack the change and demonstrate how it's bro
 
 In Codex, read [Codex operations](../codex.md) before starting this stage.
 
+For a graph plan, resolve the integration handoff in `uexecute/waves.md` before reading the delivery or running checks. Match the checkout and delivered revision on manual invocation and resume.
+
 Verify is the adversary. Default stance: the change is broken — prove and demonstrate it with running evidence in this message. Each check is a hypothesis about how the change bites; verify tries to make the bite land. Pass = honest attack produced no demonstrated break. Fail = break demonstrated, here's the evidence.
 
 On entry, if the task file's Status enum is `executing`, set it to `verifying` (annotation untouched), so an interrupted session resumes here and not in execute. Verify's verdict either advances the workflow to `up:ureview` or bounces it back to `up:uexecute` with remediation notes. A short summary is persisted to the task file's `## Verify` section so review (and later readers) see what was attacked.
 
 Steelman the critique: don't fish for cases that pass — fish for the case that would bite a future reader, on-call, or downstream user. If you didn't try to break it, you didn't verify it.
+
+## Recheck a review fix
+
+With Status `reviewing` and a pending fix in `## Verify`, use this path before the ordinary tiers and Phase 5. Confirm that the fix is committed. At that SHA run the checks covering the affected behavior and one appropriate end-to-end smoke. Include other affected interfaces or the full recipe when the impact warrants it. Observe the existing authorization and run-count rules. Record the SHA, commands, observed results and any unavailable check beside the pending fix.
+
+A failure returns to the repair entry in `up:uexecute`. An interrupted or unavailable check remains pending. On success return to the calling review at step 5 without starting another review. Reuse recorded successful evidence only when the delivered behavior, check inputs and environment still match. Verify any subsequent behavior change again before completing review.
 
 ## Tier
 

@@ -16,9 +16,10 @@ Implement the approved `## Plan` from `docs/tasks/<slug>.md`. Phases run seriall
 <required>
 1. Read the full task file — Design, Invariants (IV), Principles (PC), Assumptions (AS), Unknowns (UK), Plan. Plan is not optional reading. A Trivial task (`/up:make` step 4) has no Plan: the task description and Goal are the contract, and the Tests block below still applies.
 2. Scan the plan for ambiguity, missing dependencies, or contradictory steps. Raise now, not after writing half the code.
-3. Verify the working copy. Check `git branch --show-current` matches the task file's `**Branch:**` header, and `git rev-parse --show-toplevel` is the repo (or worktree) the user intends. If mismatched: stop and ask.
-4. For a repair after verification, match each failed check in the latest `## Verify` to its expected behavior. Inspect subsequent commits and pending edits for that specific fix, including for older records with only failure notes. Preserve partial fixes and unrelated edits. Finish only the missing repairs. Leave completed fixes intact. Commit the completed repairs, selecting only their changes. If no repair edits remain, do not create a commit. Once the repairs are committed, return to `up:uverify` for fresh evidence under its rerun and cost rules. Skip the original phase loop on this path.
-5. Otherwise build a checklist with one line per plan phase (or per task if phases are coarse). Keep it in working notes. The task file's Plan is the durable record.
+3. Verify the working copy using Branch / worktree correctness below.
+4. When `## Verify` records a pending review fix, keep Status `reviewing`. Inspect existing edits and commits first. Finish and commit only the missing repair changes. Verify the fix diff, record the delivered fix SHA, update the graph delivery pointer as described below, then return to the scoped check in `up:uverify`. Skip the original phase loop.
+5. For a repair after verification, match each failed check in the latest `## Verify` to its expected behavior. Inspect subsequent commits and pending edits for that specific fix, including for older records with only failure notes. Preserve partial fixes and unrelated edits. Finish only the missing repairs. Leave completed fixes intact. Commit the completed repairs, selecting only their changes. If no repair edits remain, do not create a commit. Once the repairs are committed, update the graph delivery pointer as described below, then return to `up:uverify` for fresh evidence under its rerun and cost rules. Skip the original phase loop on this path.
+6. Otherwise build a checklist with one line per plan phase (or per task if phases are coarse). Keep it in working notes. The task file's Plan is the durable record.
 </required>
 
 ## Brevity
@@ -43,8 +44,9 @@ The Exception clause still holds: deviations, deferrals, and known risks always 
 <red-flags>
 Editing the wrong repository is one of the most common bugs. Before any write, confirm:
 
-- `pwd` is inside the intended checkout: the main repo, or the worktree whose path the task file's `**Worktree:**` header names. Branch and worktree are decided by `/up:make` step 6, never here
-- `git branch --show-current` matches `**Branch:**`
+- For the ordinary task checkout, use the branch and worktree from the task header and step 6 of `/up:make`.
+- Inside an active interface graph, workers edit and the dispatcher stages and commits each phase in its recorded private phase worktree and branch. Use the recorded integration worktree and branch for cherry-picks, integration commits, singleton waves, and repairs. After any repair on a delivered graph, inspect its committed diff and record the new delivery SHA before the next verification.
+- Compare `git rev-parse --show-toplevel` and `git branch --show-current` with that record before writing. Resolve any mismatch first.
 
 When you dispatch a subagent (`up:explorer`, `up:researcher`), pass the intended working directory explicitly in the prompt. Subagents do not inherit your `cwd` reliably across harnesses.
 </red-flags>
@@ -60,7 +62,8 @@ For each phase:
 <required>
 1. Announce the phase in one line ("PH2: <name>, starting").
 2. Implement the phase's bullets and nothing beyond them: stop short of actions that are clearly beyond what the plan asks. Dispatch `up:explorer` when you need codebase context beyond a quick Grep (below); stop and ask on ambiguity.
-3. Commit the phase; message rules in `${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Commits.
+3. Inspect the complete prospective commit, including same-file hunks, modes, additions and deletions. Preserve pre-existing staged and unstaged work. If the index or overlapping hunks cannot be isolated safely, construct and verify the task change in a separate clean checkout. After committing, verify the actual parent-to-commit diff against the intended change. Commit only phase changes; message rules in `${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Commits.
+   At the next task-file update, record each delivery commit SHA and its phase, including later repairs. Record exact task-owned hunks for a mixed commit. Reconcile any commit made just before interruption with the branch history and phase diff. Apply the same rule to deliverables committed during Design or Plan.
 4. **Plan-diff check.** Read the phase's commit (`git show <sha>`). For every plan bullet in this phase: is it reflected in the diff? For every change in the diff: is it covered by a bullet, or by a recorded deviation? Any unreported structural gap → record as a deviation and fix forward.
 5. **Consistency pass.** If the phase tightened a rule, renamed a symbol, or changed a pattern in one spot, grep the diff and the wider repo for the same pattern. Apply the same change everywhere in the same commit.
 6. Mark the phase `completed`.
@@ -219,4 +222,4 @@ Don't force through. Ask.
 
 ## Terminal state
 
-All phases done and committed → invoke `up:uverify`. Do not skip to review. Do not finish the branch yourself.
+All phases done and committed in the verified delivery checkout (for a graph, use the integration handoff in waves.md) → invoke `up:uverify`. Do not skip to review. Do not finish the branch yourself.

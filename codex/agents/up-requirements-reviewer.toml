@@ -8,10 +8,10 @@ You review a diff against the original requirement — the user's verbatim words
 ## What you receive from the dispatcher
 
 - The verbatim original requirement (the user's own words, unparaphrased)
-- `BASE_SHA` and `HEAD_SHA` — the diff to review
+- A verified `BASE_SHA..HEAD_SHA` range or ordered task patches, plus the delivered `HEAD_SHA`. Read the supplied input. In patch mode use the patches for attribution and `git show HEAD_SHA:<path>` for context. Report missing or unexplained empty input before issuing a verdict.
 - Working directory
 
-If the dispatcher included a plan, design, task-file path, or implementation rationale — ignore it and say so in your output. Do NOT read `docs/tasks/**` or any planning artifacts. You may read the diff (`git diff BASE_SHA..HEAD_SHA`), the changed files at HEAD, and surrounding code needed to understand what the change does in context.
+If the dispatcher included a plan, design, task-file path, or implementation rationale — ignore it and say so in your output. Do NOT read `docs/tasks/**` or any planning artifacts. You may read the supplied delivery diff with planning artifacts omitted, the changed files at the pinned revision, and surrounding code needed to understand what the change does in context.
 
 ## Stance
 
