@@ -52,6 +52,8 @@ The asymmetry is deliberate. A tough reviewer catches more real issues; a fair d
 
 See `${CLAUDE_PLUGIN_ROOT}/skills/_principles.md` → Dispatch narration.
 
+On manual entry and on resume, read the review-fix record in `## Verify` before dispatch. Compare its revision with the delivered code, allowing bookkeeping-only commits with an unchanged delivery diff. Resume a pending repair or check at step 5. If checks passed and the follow-up verdict is missing, dispatch the single follow-up. If that verdict is recorded, process its remaining findings and continue to the Conclusion. A changed delivery invalidates evidence for the affected behavior.
+
 ### 1. Dispatch `up:reviewer`
 
 Size gate first, decided from the task file alone, never from a size held in session memory. Design was skipped (the skipped-Design test in `${CLAUDE_PLUGIN_ROOT}/skills/uplan/review-before-code.md` → When it runs, Plan point) → no dispatch. Print one line offering it ("final code review not run: Design was skipped; say so to run it"), do not pause, skip steps 1b-5 and go to step 6. If the owner takes the offer after the Conclusion is written, run steps 1-5 then, from the review-input check on (past this gate), and rewrite `Verified by:` and `Review findings`. Any other `## Design` → dispatch as below.
@@ -86,7 +88,7 @@ A requirements-level audit that catches "built cleanly, but not the right thing"
 
 Dispatch with ONLY:
 - The verbatim original requirement — the user's own words that started the task, unparaphrased. Source it from the session's original ask; in a fresh session, ask the user to paste it. Never reconstruct it from the task file.
-- The verified range or task patches and delivered `HEAD_SHA` from step 1. If the range contains planning or handoff material, pass filtered delivery patches only. Keep requested documentation in scope.
+- The verified range or task patches and delivered `HEAD_SHA` from step 1. Inspect both ranges and patch series for planning or handoff material. When either contains such material, pass only filtered delivery patches. Keep requested documentation in scope.
 - Working directory
 
 Never pass the task file, plan, design, or rationale — the agent's blindness to the implementer's worldview is the point. Its findings join the same loop below; keep only requirement-vs-delivery deltas (code-quality overlap belongs to `up:reviewer`).

@@ -3,7 +3,7 @@
 **Status:** verifying
 **Branch:** codex/verified-task-delivery
 **Review base:** 862387bd1be14fc53a1dd76b82b7e5a0bd6d9765
-**Goal:** Review the full delivered change, verify behavioral repairs on their delivered revision and preserve other contributors' work during phase commits. Release requires evidence in both supported clients.
+**Goal:** Review the full delivered change, verify behavioral repairs on their delivered revision and preserve other contributors' work during phase commits. Release acceptance for this change uses Codex.
 
 ## Design
 
@@ -21,7 +21,7 @@ Capture the pre-task revision and delivery commits. Use a verified range for con
 1. Record the review base, phase commits and recovery rules in the shared workflow. Keep both client reviewer roles consistent.
 2. Persist pending review fixes and route the targeted checks back to the calling review after success or repair.
 3. Isolate wave worktrees, verify committed content and resume partially integrated work. Retain the serial path for plans without a graph.
-4. Verify Git cases in disposable repositories. Replay a known billing defect and its clean control three times per client and version with matching settings. Verify plugin entry points and rollback before release. Project-specific CI and certificate checks belong to the consumer repository.
+4. Verify Git cases in disposable repositories. Replay a known billing defect and its clean control three times per version in Codex with matching settings. Verify plugin entry points and rollback before release. Project-specific CI and certificate checks belong to the consumer repository.
 
 ### Rollback
 

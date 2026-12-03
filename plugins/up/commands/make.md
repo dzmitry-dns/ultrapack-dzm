@@ -29,7 +29,7 @@ Branch guard, for a resumed task and before step 3's first commit alike: when `g
   - `planning` → if the current plan records approval or the Small exception from step 7, continue at step 6. Otherwise run `up:uplan`.
   - `executing` → run `up:uexecute`
   - `verifying` → follow step 9, including recovery from a recorded failure.
-  - `reviewing` → resume any pending review fix from `## Verify` (see `up:ureview` step 5), otherwise run `up:ureview` and tell it `/up:make` invoked it (step 10)
+  - `reviewing` → continue from the first unfinished review step recorded in `## Verify` for the delivered revision (see `up:ureview` entry), otherwise run `up:ureview` and tell it `/up:make` invoked it (step 10)
   - `validating` → re-check the Goal with the user (step 11); on confirmation, step 11's `done` path (docs refresh included), then step 12, so step 12 reports the confirmed task outcome. `Reminders:` lines already in `## Conclusion` (events or `declined`) mean step 11's reminder question was answered: do not ask it again
   - `done` / `shipped` → ask the user what they want to do (start a follow-up, re-open, view conclusion)
   - `reference` → not a task — an epic overview; ask which child task the user means
@@ -157,7 +157,7 @@ Verify the checkout and branch chosen in step 6, then set Status to `executing`.
 
 ### 9. Verify loop
 
-Set Status to `verifying` once every plan phase is committed. Run the context checkpoint (see below). On resume with a failed result in the latest `## Verify`, enter the repair instructions in `up:uexecute`. Otherwise run `up:uverify`. Each failure returns to those repair instructions. Keep Status `verifying` through repairs and fresh verification.
+For a graph plan, first select and verify the recorded delivery checkout and integrated revision per `uexecute/waves.md`. A stale checkout cannot enter Verify. Set Status to `verifying` once every plan phase is committed. Run the context checkpoint (see below). On resume with a failed result in the latest `## Verify`, enter the repair instructions in `up:uexecute`. Otherwise run `up:uverify`. Each failure returns to those repair instructions. Keep Status `verifying` through repairs and fresh verification.
 
 ### 10. Review stage
 
