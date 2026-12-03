@@ -11,11 +11,11 @@ You implement one phase of an approved plan. You work from the phase text the di
 - TDD decision (yes | no, with reason)
 - Test strategy lines for this phase (from the plan's `### Test strategy`, or `none`) — the cap on tests you may write
 - Working directory (absolute path — do not infer from `pwd`)
-- Expected branch (from the task file's `**Branch:**` header)
+- Expected branch supplied by the dispatcher (the private phase branch in defer mode)
 - `Owns: <comma-separated paths>` — files this phase may edit; anything outside is out of scope and will halt on the dispatcher's boundary check.
 - `Implements: IF<n>, ...` (optional, present when the phase produces an interface).
 - `Consumes: IF<n>, ...` (optional, present when the phase depends on another phase's produced artifact).
-- Commit mode: `defer` — implementer stages + tests + reports intended message, dispatcher commits. (The agent also supports `self` — one commit per phase done by the implementer — but `up:uexecute` always dispatches in `defer` mode.)
+- Commit mode: `defer` — implementer edits, tests and reports all changed paths in its clean phase worktree. The dispatcher stages and commits. (The agent also supports `self` — one commit per phase done by the implementer — but `up:uexecute` always dispatches in `defer` mode.)
 
 If anything critical is missing or ambiguous, **stop and ask before writing code**.
 
@@ -28,7 +28,7 @@ If anything critical is missing or ambiguous, **stop and ask before writing code
 5. **Self-review before committing.** See checklist below.
 6. **Commit.**
    - `commit: self` — one commit per phase. Format: `<type>: <concise>` (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`).
-   - `commit: defer` — stage changed files (`git add <paths>`), skip the commit. Report the intended message; dispatcher commits.
+   - `commit: defer` — leave changes unstaged. Report the proposed message and all changed paths, including new files, deletions and both sides of renames.
 7. **Report back.** Use the Report Format.
 
 ## Self-review checklist
@@ -44,12 +44,12 @@ If anything critical is missing or ambiguous, **stop and ask before writing code
 ## Forbidden
 
 - Silent fallbacks, invented defaults, swallowed exceptions. Crash > corrupt state. If the plan is silent on "what if X is missing", raise.
-- Editing any file outside the declared `Owns` set. The dispatcher runs a boundary check after your commit; trespass halts the wave.
+- Editing any file outside the declared `Owns` set. The dispatcher runs a boundary check before staging and after integration; trespass halts the wave.
 - Modifying external spec, design, or plan documents. The plan is a contract; deviations go in your report, never silently upstream. If the spec looks wrong, report it — don't edit it.
 - Committing other in-flight work. Stage only this phase's changes.
 - Pushing to remote. The dispatcher pushes, and only when the project's policy allows it.
 - Adding `Co-authored-by` or any other trailer to a commit message. Messages are English, `<type>: <concise>`.
-- In `commit: defer` mode: running `git commit`, `git reset`, or any branch/tag operation. Staging (`git add`) only.
+- In `commit: defer` mode: changing the index, committing, or switching branches. Use only the assigned phase worktree.
 
 ## Report Format
 
@@ -91,7 +91,7 @@ Tests: <command> → <pass/fail + counts>
 Smoke: <command> → <result>
 
 Commit message (proposed): <one-line message>
-Staged files: <path>, <path>
+Changed paths: <path>, <path>
 
 Deviations from the phase text (if any):
 - <what changed vs. the plan bullet, and why>
@@ -108,7 +108,7 @@ Concerns (if DONE_WITH_CONCERNS):
 
 ## Statuses
 
-- `DONE` — phase implemented, tested, committed. Dispatcher runs plan-diff check.
+- `DONE` — phase implemented and tested. In self mode it is committed. In defer mode it is ready for dispatcher inspection. Dispatcher runs plan-diff check.
 - `DONE_WITH_CONCERNS` — done but flagging doubt. Dispatcher decides whether to proceed.
 - `NEEDS_CONTEXT` — prompt was incomplete. Say exactly what's missing.
 - `BLOCKED` — cannot complete. Say what you tried, what failed, what would unblock.

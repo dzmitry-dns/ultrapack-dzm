@@ -15,6 +15,12 @@ On entry, if the task file's Status enum is `executing`, set it to `verifying` (
 
 Steelman the critique: don't fish for cases that pass — fish for the case that would bite a future reader, on-call, or downstream user. If you didn't try to break it, you didn't verify it.
 
+## Recheck a review fix
+
+With Status `reviewing` and a pending fix in `## Verify`, use this path before the ordinary tiers and Phase 5. Confirm that the fix is committed. At that SHA run the checks covering the affected behavior and one appropriate end-to-end smoke. Include other affected interfaces or the full recipe when the impact warrants it. Observe the existing authorization and run-count rules. Record the SHA, commands, observed results and any unavailable check beside the pending fix.
+
+A failure returns to the repair entry in `up:uexecute`. An interrupted or unavailable check remains pending. On success return to the calling review at step 5 without starting another review. Reuse recorded successful evidence only when the delivered behavior, check inputs and environment still match. Verify any subsequent behavior change again before completing review.
+
 ## Tier
 
 Infer the tier from the task's artifacts — no header declares it:

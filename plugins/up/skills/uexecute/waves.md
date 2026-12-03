@@ -25,7 +25,7 @@ Older plans separate the parts of an IF line with ` — `; read both forms.
 
 - An interface is a cross-phase contract: a function/method signature, a shared SKILL.md section anchor, or any API shape that one phase produces and another phase consumes.
 - The consume arrow (`IF<N> ->`) means runtime coupling — one phase's output is the other phase's input. Doc-only phases that merely reference a prior phase's plan text are sources, not consumers; leave the consume side empty.
-- `@ <paths>` marks the filesystem boundary for each phase. Paths declared by phases in the same wave must be disjoint; the executor uses them to detect boundary violations after each commit.
+- `@ <paths>` marks the filesystem boundary for each phase. Paths declared by phases in the same wave must be disjoint; the executor uses them to check both paths and their content before staging and after integration.
 - Waves are derived from the graph by topo-sort over `[blocks]` edges only — non-blocking IF edges (the default) do not create wave boundaries, since the IF declaration is sufficient context for the consumer. Phases linked only by non-blocking IFs land in the same wave and run in parallel. Do not hand-declare waves; declare the graph and the blocking flags, and let the executor derive them.
 - Omit both subsections for single-phase plans — and for any plan the planner intends to run serially.
 
@@ -54,7 +54,7 @@ Parse each line of the form `PH<N>  <consumes-CSV> -> <produces-CSV>   @ <paths-
 - Wave N+1: phases whose every blocking Consumes IF is produced by phases in waves 1..N.
 - Repeat until all phases are assigned.
 
-If a wave reduces to one phase, skip dispatch and edit inline via the serial loop in SKILL.md.
+If a wave reduces to one phase, edit inline in the isolated integration checkout using the serial loop. Preserve the ownership and resume checks below.
 
 ### Disjointness check
 
@@ -74,8 +74,8 @@ Pass:
 - TDD decision (from Design — `yes` or `no (reason)`)
 - Test strategy lines that apply to this phase (from `### Test strategy`, or `none`) — the implementer writes no other test
 - Absolute working directory (subagents do not inherit `cwd` reliably across harnesses)
-- Expected git branch (from the task file `**Branch:**` header)
-- `Commit mode: defer` — the dispatcher commits; implementers stage and report
+- Expected private phase branch at the pinned wave base
+- `Commit mode: defer` — implementers report unstaged changes in their phase worktrees. The dispatcher stages and commits
 - `Owns`, `Implements`, `Consumes` — sourced from the graph line
 
 Do not pass: session history or prior-phase chatter; the full task file; later phases; rationale behind design decisions — the plan is the contract.
@@ -87,7 +87,7 @@ Principles: <PC1, PC2, ...>
 Assumptions: <AS1, AS2, ...>
 TDD: <yes | no (reason)>
 Working directory: <absolute path>
-Branch: <expected branch from task file header>
+Branch: <private phase branch>
 Commit mode: defer
 Owns: <comma-separated paths from the graph's @>
 Implements: <IF<n>, ...>                                    (if this phase produces any)
@@ -114,13 +114,15 @@ A consumer is dispatched in parallel with its producer; the IF declaration in `#
 
 ### Serialized commit protocol
 
-After all Agent calls return, process successful implementers in ascending PH order. For each phase whose implementer returned `DONE` or `DONE_WITH_CONCERNS`:
+Before dispatch, create a clean integration worktree on a private branch from the verified task tip. Use this checkout for subsequent waves. Pin its current commit as the wave base. For each concurrent phase, create a separate clean Git worktree and private branch from that same base. Verify each branch, HEAD, index and working path. Record base, paths and branches in the task file before dispatch. Send each implementer its own path and branch. Use the project's worktree setup for required dependencies. Keep the original checkout and its index intact.
 
-1. `git add <paths staged by the implementer>`.
-2. `git commit -m "<proposed message from implementer report>"`.
-3. **Boundary check:** run `git show <sha> --name-only`. Every changed path must be a member of the phase's declared `@` set. On trespass: halt the wave, tell the user which path was trespassed by which phase, then either re-dispatch with tightened scope or escalate to `up:uplan`.
-4. Plan-diff check: every plan bullet reflected in the diff? every diff change covered?
-5. Consistency pass: grep for sibling patterns; apply missing changes if any.
+After workers return, integrate successful phases in ascending order:
+
+1. In the phase checkout compare status (including untracked files), working diff, and index against the pinned base. Require an untouched index. Inspect the actual changes against the phase report, plan and declared paths. Include both sides of renames and all deletions. Resolve unexpected content before staging.
+2. Stage only those changes with `git add -A -- <owned changed paths>` in that checkout. Inspect the complete staged diff, including contents, modes and binary changes. Record the intended `git write-tree` result. Commit there and verify the commit's parent and tree against the pinned base and recorded tree.
+3. In the clean integration checkout apply that phase commit with `git cherry-pick --no-commit <phase-sha>`. Compare the staged patch with the source phase patch, including file modes, bytes and deletions. Concurrent phase paths are disjoint, so their pre- and post-image blobs must match. Stop on conflict or unexpected content. Commit and verify the resulting tree against the inspected index tree. Record the phase and integrated SHAs at the next task-file update.
+4. On resume, inspect recorded branches, commits, pending index and worktrees. Match parent, path changes and content to each phase before deciding whether to stage, finish a pending integration or skip a completed phase. Resume a legacy wave with a shared or dirty index only after attributing its existing hunks and copying the proven phase changes to separate clean worktrees. Keep unresolved hunks intact and the phase pending.
+5. Run the plan-diff check, consistency pass and wiring check in the integration checkout. Advance the task checkout only by a safe fast-forward from the expected tip with a clean index and worktree. If it moved or carries local edits, retain the integration branch for reconciliation through the project's branch or PR workflow. Remove only clean disposable worktrees after the integrated commits are durably reachable. Preserve interrupted work.
 
 Implementer status handling: `DONE` → protocol above; `DONE_WITH_CONCERNS` → read the concerns, resolve or record them, then protocol; `NEEDS_CONTEXT` → supply missing context, re-dispatch; `BLOCKED` → diagnose — if the plan is wrong, invoke `up:uplan`; if context-only, re-dispatch. Do not retry identically.
 

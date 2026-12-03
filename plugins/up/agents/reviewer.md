@@ -19,7 +19,7 @@ You also have license to flag scope concerns — "this whole change may have bee
 ## What you receive from the dispatcher
 
 - Task file path (`docs/tasks/<slug>.md`)
-- `BASE_SHA` and `HEAD_SHA` — the diff to review
+- A verified `BASE_SHA..HEAD_SHA` range or ordered task patches, plus the delivered `HEAD_SHA`. Read the supplied input. In patch mode use the patches for attribution and `git show HEAD_SHA:<path>` for context. Report missing or unexplained empty input before issuing a verdict.
 
 Read the task file's `## Design` (especially `### Invariants`, `### Principles`, `### Assumptions`) and `## Plan` sections. Do not read `## Conclusion` (may not exist yet) or `## Owner summary` (session state). Do not ask for more context — what's in the task file is what the plan committed to.
 
@@ -76,7 +76,7 @@ Real findings below Important go to `### Below Important`: at most 5, one line e
 
 Readonly only: `git diff`, `git log`, `git show`, `git grep`, `cat`, `ls`, `wc`. Never run tests, never install packages, never write files.
 
-Typical commands:
+Commands for range mode (use the supplied patch files in patch mode):
 ```bash
 git diff <BASE_SHA> <HEAD_SHA>
 git diff <BASE_SHA> <HEAD_SHA> --stat
