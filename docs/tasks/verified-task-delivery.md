@@ -1,6 +1,6 @@
 # Verify task changes through review and parallel execution
 
-**Status:** verifying
+**Status:** validating (Codex acceptance complete, release prepared)
 **Branch:** codex/verified-task-delivery
 **Review base:** 862387bd1be14fc53a1dd76b82b7e5a0bd6d9765
 **Goal:** Review the full delivered change, verify behavioral repairs on their delivered revision and preserve other contributors' work during phase commits. Release acceptance for this change uses Codex.
@@ -29,4 +29,10 @@ Keep the previous released plugin available. Resume a candidate-written task on 
 
 ## Verify
 
-Release validation pending.
+At delivery revisions `509e783`, `3397f8e` and `d92cfdd`, disposable repositories verified direct main, clean branches, interleaved rebases, cancellation of an intended change, review-fix failure and recovery, partial staging and two isolated phase commits. The owner checkout and original index stayed intact. The ordinary and review repair paths both selected the updated delivery. Bookkeeping-only commits preserved the checked behavior.
+
+Each role version blocked the defective invoice in three of three paired reviews and accepted the corrected implementation in three of three. Two pairs per fixture ran in the Codex CLI. Fresh managed Codex sessions supplied the third matched pair after CLI timeouts. Both installed workflow versions reached independent review in fresh managed sessions. The candidate recovered an attributable delivery from a legacy task on main. The installer restored the previous version in a disposable profile.
+
+## Conclusion
+
+The independent maintainer review found five issues on the first pass. The follow-up confirmed the fixes and found two additional contradictions involving dispatcher writes and repair revisions. Both affected paths passed fresh command-level probes after correction. The regression fixtures cover the specified cases.
